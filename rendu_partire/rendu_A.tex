@@ -1,0 +1,103 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{xcolor}
+\geometry{margin=2.5cm}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible
+}
+
+\title{TP 1 -- Application « Mes tâches »\\Rendu de la partie A}
+\author{HAI912I -- Développement mobile avancé, IoT et embarqué}
+\date{Année universitaire 2026--2027}
+
+\begin{document}
+\maketitle
+
+\section{Objectif}
+La partie A consiste à construire un modèle Dart indépendant de Flutter,
+à lire les tâches fournies au format JSON, à gérer leurs échéances, puis
+à calculer un bilan et à produire la liste des tâches restant à faire.
+L'implémentation est dans \texttt{lib/modele/taches.dart} et les tests
+unitaires dans \texttt{test/modele/taches\_test.dart}.
+
+\section{A1 -- Modèle immuable et lecture JSON}
+\texttt{Priorite} est une énumération enrichie de son libellé français.
+Ses valeurs sont ordonnées de \texttt{basse} à \texttt{haute}. La fonction
+\texttt{prioriteDepuisCode} associe strictement \texttt{low},
+\texttt{normal} et \texttt{high} aux valeurs correspondantes et renvoie
+\texttt{null} pour les autres codes.
+
+\texttt{Echeance} est une classe scellée dont les trois formes sont
+\texttt{SansEcheance}, \texttt{EcheanceDate} et
+\texttt{EcheanceHebdomadaire}. Cette représentation rend les cas
+possibles explicites. Une échéance hebdomadaire valide les jours de 1 à 7
+à sa construction. Une échéance datée conserve uniquement l'année, le
+mois et le jour.
+
+\texttt{Tache} expose des propriétés finales. L'identifiant et le titre
+doivent être non vides. La méthode \texttt{copieAvec} retourne une
+nouvelle tâche en conservant son identifiant ; \texttt{effacerNote} permet
+de distinguer la suppression d'une note de l'absence de changement.
+L'instance d'origine reste inchangée.
+
+\texttt{tacheDepuisJson} valide les champs obligatoires
+(\texttt{id}, \texttt{title}, \texttt{priority}, \texttt{done}) et les
+champs facultatifs \texttt{due} et \texttt{note}. Une date doit respecter
+le format \texttt{AAAA-MM-JJ} et correspondre à un jour réel, y compris
+pour les années bissextiles. Une donnée invalide provoque une
+\texttt{FormatException}; les clés supplémentaires sont ignorées.
+
+\section{A2 -- Échéances et retards}
+\texttt{libelleEcheance} traite les trois variantes de l'échéance par un
+\texttt{switch} exhaustif, sans cas par défaut. Les libellés produits
+sont « sans échéance », « pour le jour/mois » et « chaque jour ».
+
+\texttt{estEnRetard} renvoie vrai uniquement lorsqu'une tâche non faite
+porte une échéance datée strictement antérieure au jour de référence.
+Les heures sont écartées de la comparaison. Une tâche faite, sans
+échéance ou à échéance hebdomadaire n'est jamais en retard.
+
+\section{A3 -- Bilan et tâches à faire}
+\texttt{bilan} renvoie un record nommé \texttt{(faites, total)} et
+renvoie zéro pour les deux champs sur une collection vide.
+\texttt{aFaire} crée une nouvelle liste contenant les tâches non faites
+dont la priorité atteint le seuil demandé. Le résultat est trié par
+priorité décroissante, puis par titre croissant ; la collection d'entrée
+n'est pas modifiée.
+
+\section{Vérifications}
+Les tests couvrent les codes de priorité, le décodage de
+\texttt{tachesExempleJson}, les erreurs de format, l'immuabilité et le
+retrait d'une note, les échéances et le calcul des retards, les records
+de bilan, ainsi que le filtrage, le tri et la préservation de l'entrée.
+Les exemples de tests suivent les pratiques de l'annexe Flutter,
+notamment l'assertion des exceptions et la séparation des tests unitaires
+des tests de widgets.
+
+\begin{lstlisting}
+flutter test
+flutter analyze
+\end{lstlisting}
+Les dix tests du projet passent avec \texttt{flutter test}. L'analyse
+ciblée du modèle et de ses tests ne signale aucun problème.
+L'analyse globale signale une seule dépréciation déjà présente dans
+\texttt{lib/main.dart} : l'import de \texttt{package:flutter/material.dart}.
+Ce fichier de démarrage n'a pas été modifié dans cette partie.
+
+\section{Fichiers réalisés}
+\begin{itemize}
+  \item \texttt{lib/modele/taches.dart} : modèle et fonctions publiques
+        imposées par le contrat du sujet.
+  \item \texttt{test/modele/taches\_test.dart} : tests unitaires des parties
+        A1, A2 et A3.
+\end{itemize}
+
+\end{document}
