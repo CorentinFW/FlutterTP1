@@ -1,0 +1,92 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{listings}
+\geometry{margin=2.5cm}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible
+}
+
+\title{TP 1 -- Application « Mes tâches »\\Rendu de la partie B}
+\author{HAI912I -- Développement mobile avancé, IoT et embarqué}
+\date{Année universitaire 2026--2027}
+
+\begin{document}
+\maketitle
+
+\section{Objectif}
+La partie B met en place le premier écran interactif. Il affiche les
+tâches fournies par le JSON de départ, permet d'en ajouter et de changer
+leur état. L'écran est implémenté dans \texttt{lib/main.dart}.
+
+\section{B1 -- Premier écran}
+\texttt{EcranListeTaches} est un \texttt{StatefulWidget}. À la création de
+son \texttt{State}, les données de \texttt{tachesExempleJson} sont décodées
+avec \texttt{jsonDecode}, puis transformées en tâches grâce à
+\texttt{tacheDepuisJson}, écrite dans la partie A. Chaque élément affiche
+son titre, sa priorité et une case à cocher. Le compteur affiche le nombre
+de tâches qui ne sont pas faites.
+
+Le bouton « Ajouter » insère une tâche d'exemple dans la liste. Son
+identifiant est produit séquentiellement et vérifié par rapport aux
+identifiants déjà présents afin de rester unique. L'ajout passe par
+\texttt{setState}.
+
+L'état de la liste vit dans le \texttt{State} de
+\texttt{EcranListeTaches}. Lors d'un rechargement à chaud, Flutter
+réexécute le code modifié tout en conservant l'instance du \texttt{State}
+du widget existant : les tâches ajoutées restent donc visibles. Lors d'un
+redémarrage à chaud, l'arbre de widgets et son \texttt{State} sont recréés ;
+la liste est relue depuis les données initiales et les ajouts temporaires
+disparaissent. Cet état n'est pas enregistré de manière persistante.
+
+La couleur de départ du thème a été remplacée par
+\texttt{Colors.indigo}, ce qui permet aussi de vérifier visuellement le
+rechargement du thème.
+
+\section{B2 -- Cocher une tâche}
+La commande de chaque tâche est une \texttt{CheckboxListTile}. Lors d'un
+clic, l'écran retrouve l'élément à remplacer par son identifiant, puis
+appelle \texttt{copieAvec(faite: ...)}. La nouvelle tâche remplace
+l'ancienne dans la liste au sein de \texttt{setState}; le compteur et la
+case à cocher sont alors reconstruits à partir du nouvel état.
+
+On ne peut pas écrire \texttt{tache.faite = true}, car \texttt{faite} est
+une propriété finale du modèle. Cette immuabilité évite les modifications
+invisibles et garantit qu'une tâche partagée ne change pas par surprise.
+L'identifiant, qui reste stable lors d'une copie, sert à retrouver
+l'élément même si sa position dans la liste venait à changer.
+
+\section{Tests et vérifications}
+Les tests de widgets vérifient l'affichage du titre, du compteur initial
+et des priorités, l'ajout de deux tâches aux identifiants différents,
+puis le cochage et le décochage d'une tâche avec mise à jour immédiate du
+compteur.
+
+\begin{lstlisting}
+flutter test
+flutter analyze
+flutter build web
+\end{lstlisting}
+Les 15 tests du projet passent et \texttt{flutter build web} réussit.
+L'analyse globale signale une seule dépréciation dans
+\texttt{lib/main.dart} : l'import de \texttt{package:flutter/material.dart},
+qui était déjà présent avant cette partie. Le rendu Web a également été
+ouvert dans un navigateur ; le compteur, l'ajout de deux tâches et le
+cochage puis décochage ont été vérifiés.
+
+\section{Fichiers réalisés}
+\begin{itemize}
+  \item \texttt{lib/main.dart} : écran de liste, état local, ajout et
+        changement d'état des tâches.
+  \item \texttt{test/widget\_test.dart} : tests de widget de la partie B,
+        en conservant le test initial.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,93 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{listings}
+\geometry{margin=2.5cm}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible
+}
+
+\title{TP 1 -- Application « Mes tâches »\\Rendu de la partie C}
+\author{HAI912I -- Développement mobile avancé, IoT et embarqué}
+\date{Année universitaire 2026--2027}
+
+\begin{document}
+\maketitle
+
+\section{Objectif}
+La partie C complète l'écran de liste avec des filtres, une tuile
+réutilisable et une mise en page adaptée aux cas limites. La tuile est
+dans \texttt{lib/widgets/tuile\_tache.dart}; l'état et la composition de
+l'écran restent dans \texttt{lib/main.dart}.
+
+\section{C1 -- Filtrer la liste}
+Le filtre choisi (\texttt{Toutes}, \texttt{À faire} ou \texttt{Faites})
+est un état de l'écran. Les tâches d'origine restent dans une seule
+liste ; \texttt{\_tachesFiltrees} calcule une vue adaptée au filtre au
+moment de construire l'interface. Filtrer ne modifie donc aucune tâche
+et il n'y a pas de seconde liste à synchroniser.
+
+Le compteur est lui aussi dérivé de la liste complète : il compte toutes
+les tâches non faites, indépendamment du filtre affiché. Ainsi, cocher
+une tâche sous le filtre « À faire » la retire de ce résultat, et la
+décocher sous « Faites » la retire de ce résultat sans la supprimer de la
+liste complète.
+
+\section{C2 -- Tuile de tâche réutilisable}
+\texttt{TuileTache} est un \texttt{StatelessWidget}. Elle reçoit une
+tâche, une date de référence et deux fonctions de rappel. La case appelle
+le rappel de changement d'état ; toucher le reste de la tuile appelle
+celui d'ouverture, qui sera relié à la navigation vers le détail en
+partie D. La priorité est indiquée par un drapeau coloré et son libellé
+est accessible via une infobulle. Le titre d'une tâche faite est barré.
+L'échéance apparaît en sous-titre, en couleur d'alerte si elle est en
+retard.
+
+L'écran calcule la date courante avec \texttt{DateTime.now()} et la passe
+à chaque tuile. Cette dépendance explicite permet de tester une date
+fixe : le test de la tuile fournit le 20 décembre 2026 et vérifie qu'une
+échéance au 19 décembre est signalée comme en retard.
+
+\section{C3 -- Mise en page et cas limites}
+Le compteur et le sélecteur sont au-dessus de la zone
+\texttt{Expanded} : ils restent fixes pendant que seule la liste défile.
+Une liste vide affiche un message adapté au filtre. Le titre est limité à
+une ligne et utilise les points de suspension ; le texte complet reste
+dans le modèle et pourra être affiché dans l'écran de détail de la partie
+D.
+
+Les tests vérifient les filtres et le compteur indépendant, la disparition
+et la réapparition d'une tâche selon son état, le message d'état vide,
+la troncature du titre, la couleur de retard, la remontée des rappels et
+les largeurs de 360 et 1280 pixels.
+
+\begin{lstlisting}
+flutter test
+flutter analyze
+flutter build web
+\end{lstlisting}
+Les 19 tests passent et la compilation Web réussit. La vérification
+visuelle à 360 pixels confirme l'affichage du sélecteur, du compteur et
+des tâches sans débordement ; le filtre « À faire » a également été
+essayé dans le navigateur. \texttt{flutter analyze} ne signale pas
+d'erreur de code, mais relève trois informations de dépréciation pour
+\texttt{package:flutter/material.dart} dans les fichiers de l'écran et
+des tests.
+
+\section{Fichiers réalisés}
+\begin{itemize}
+  \item \texttt{lib/main.dart} : état du filtre, résultats dérivés,
+        compteur, liste fixe/scrollable et message vide.
+  \item \texttt{lib/widgets/tuile\_tache.dart} : tuile sans état,
+        affichage de priorité et d'échéance, rappels de commande.
+  \item \texttt{test/widget\_test.dart} : tests widget des comportements
+        de la partie C, en complément des tests des parties précédentes.
+\end{itemize}
+
+\end{document}
