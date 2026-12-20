@@ -1,82 +1,67 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mes_taches/ecrans/ecran_formulaire_tache.dart';
 import 'package:mes_taches/modele/taches.dart';
+import 'package:mes_taches/widgets/contenu_detail_tache.dart';
 
 class EcranDetailTache extends StatelessWidget {
   const EcranDetailTache({
     required this.tache,
     required this.aujourdhui,
+    required this.genererIdentifiant,
     super.key,
   });
 
   final Tache tache;
   final DateTime aujourdhui;
+  final String Function() genererIdentifiant;
 
   @override
   Widget build(BuildContext context) {
-    final enRetard = estEnRetard(tache, aujourdhui: aujourdhui);
-    final note = tache.note;
-
     return Scaffold(
       appBar: AppBar(title: const Text('Détail de la tâche')),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(tache.titre, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 24),
-          _LigneDetail(libelle: 'Priorité', valeur: tache.priorite.libelle),
-          _LigneDetail(
-            libelle: 'Échéance',
-            valeur: libelleEcheance(tache.echeance),
-          ),
-          if (enRetard)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Text(
-                'En retard',
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
-          _LigneDetail(
-            libelle: 'Note',
-            valeur: note == null || note.isEmpty ? 'Aucune note' : note,
-          ),
-          _LigneDetail(
-            libelle: 'État',
-            valeur: tache.faite ? 'Faite' : 'À faire',
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(context).pop(tache.copieAvec(faite: !tache.faite));
-            },
-            child: Text(
-              tache.faite ? 'Marquer à faire' : 'Marquer comme faite',
-            ),
-          ),
-        ],
+      body: ContenuDetailTache(
+        tache: tache,
+        aujourdhui: aujourdhui,
+        onModifier: () => _modifier(context),
+        onBasculer: () {
+          Navigator.of(context).pop(
+            TacheModifieeDepuisDetail(tache.copieAvec(faite: !tache.faite)),
+          );
+        },
+        onSupprimer: () {
+          Navigator.of(context).pop(TacheSupprimeeDepuisDetail(tache));
+        },
       ),
     );
+  }
+
+  Future<void> _modifier(BuildContext context) async {
+    final tacheModifiee = await Navigator.of(context).push<Tache>(
+      MaterialPageRoute(
+        builder: (context) => EcranFormulaireTache(
+          tacheInitiale: tache,
+          genererIdentifiant: () => tache.id,
+        ),
+      ),
+    );
+    if (!context.mounted || tacheModifiee == null) return;
+
+    Navigator.of(context).pop(TacheModifieeDepuisDetail(tacheModifiee));
   }
 }
 
-class _LigneDetail extends StatelessWidget {
-  const _LigneDetail({required this.libelle, required this.valeur});
+sealed class ResultatDetailTache {
+  const ResultatDetailTache();
+}
 
-  final String libelle;
-  final String valeur;
+final class TacheModifieeDepuisDetail extends ResultatDetailTache {
+  const TacheModifieeDepuisDetail(this.tache);
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(libelle, style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(height: 4),
-          Text(valeur, style: Theme.of(context).textTheme.bodyLarge),
-        ],
-      ),
-    );
-  }
+  final Tache tache;
+}
+
+final class TacheSupprimeeDepuisDetail extends ResultatDetailTache {
+  const TacheSupprimeeDepuisDetail(this.tache);
+
+  final Tache tache;
 }

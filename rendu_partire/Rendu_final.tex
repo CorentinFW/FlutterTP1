@@ -1,0 +1,491 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\geometry{margin=2.5cm}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  pdftitle={Compte-rendu -- TP 1 Mes tâches},
+  pdfauthor={HAI912I}
+}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false
+}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  {\Large Université de Montpellier\\
+  Faculté des Sciences\par}
+  \vspace{1.5cm}
+  {\large HAI912I -- Développement mobile avancé, IoT et embarqué\par}
+  \vspace{0.5cm}
+  {\large TP 1 -- Fondamentaux de Dart et Flutter\par}
+  \vspace{2cm}
+  {\huge\bfseries Compte-rendu d'ingénierie\par}
+  \vspace{0.8cm}
+  {\LARGE Application « Mes tâches »\par}
+  \vfill
+
+  \begin{tabular}{>{\bfseries}p{4.2cm}p{9cm}}
+    Enseignant & Bachar Rima\\[0.35cm]
+    Année universitaire & 2026--2027\\[0.35cm]
+    Dates des séances & \textit{À compléter}\\[0.5cm]
+    Membre 1 & Prénom, nom, numéro étudiant et parcours : \textit{à compléter}\\[0.35cm]
+    Membre 2 & Prénom, nom, numéro étudiant et parcours : \textit{à compléter si binôme}\\
+  \end{tabular}
+
+  \vfill
+  {\large Dépôt Git : \url{https://github.com/CorentinFW/FlutterTP1}\par}
+  \vspace{0.5cm}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\section{Introduction et objectifs}
+
+« Mes tâches » est une application Flutter de gestion personnelle de tâches.
+Ce TP a permis de partir d'un jeu d'exemples JSON et de construire
+progressivement un modèle Dart, une liste interactive, des filtres, un écran
+de détail, un formulaire validé, des tests, puis les bonus de modification,
+suppression annulable, tri et mise en page adaptative.
+
+Les principaux objectifs techniques étaient de préserver un modèle
+immuable, de séparer les règles métier de l'interface, de maintenir une
+source d'état unique, et de valider les parcours par des tests unitaires et
+des tests de widgets. Les parties A à F sont réalisées ; les quatre bonus
+G1 à G4 sont également implémentés.
+
+\section{Réponses étape par étape}
+
+\subsection{A1 -- Modèle immuable et lecture JSON}
+
+Le modèle est défini dans \texttt{lib/modele/taches.dart}. \texttt{Priorite}
+est une énumération enrichie avec les valeurs basse, normale et haute.
+\texttt{Tache} possède des champs finaux et vérifie que son identifiant et
+son titre ne sont pas vides. \texttt{copieAvec} construit une nouvelle tâche
+en préservant son identifiant, plutôt que de modifier l'objet existant.
+
+Les échéances sont représentées par une classe scellée et trois variantes :
+absence d'échéance, date calendaire et jour de semaine récurrent.
+\texttt{tacheDepuisJson} contrôle les types et valeurs des champs
+obligatoires et facultatifs. Les dates doivent suivre le format
+\texttt{AAAA-MM-JJ} et correspondre à un jour réel ; les entrées invalides
+provoquent une \texttt{FormatException}. Les clés inconnues sont ignorées.
+
+\subsection{A2 -- Échéances et retards}
+
+\texttt{libelleEcheance} traite exhaustivement les trois types d'échéance.
+\texttt{estEnRetard} considère une tâche en retard seulement si elle n'est
+pas faite et si son échéance datée est strictement antérieure au jour de
+référence. La comparaison ignore l'heure ; les échéances hebdomadaires et
+les tâches sans échéance ne sont pas déclarées en retard.
+
+\subsection{A3 -- Bilan et tâches à faire}
+
+\texttt{bilan} renvoie un record nommé contenant le nombre de tâches faites
+et le total. La fonction \texttt{aFaire} produit une nouvelle liste des
+tâches non terminées répondant au seuil de priorité, triées par priorité
+décroissante puis par titre. Elle ne modifie pas la collection reçue.
+
+\subsection{B1 -- Premier écran et état local}
+
+\texttt{EcranListeTaches} lit le JSON d'exemple au démarrage et affiche le
+compteur, les tâches et leur priorité. Les identifiants créés sont vérifiés
+contre ceux de la liste complète avant leur utilisation. La liste est un
+état en mémoire : un rechargement à chaud conserve l'instance d'état, tandis
+qu'un redémarrage recrée l'écran à partir des données initiales.
+
+\subsection{B2 -- Changer l'état d'une tâche}
+
+La case à cocher déclenche une copie avec le nouvel état \texttt{faite},
+puis remplace l'élément dans la liste au moyen de \texttt{setState}. La
+modification reste ainsi explicite et l'interface est reconstruite à partir
+de l'état mis à jour. Le compteur est calculé depuis la liste entière.
+
+\subsection{C1 -- Filtres}
+
+Les filtres « Toutes », « À faire » et « Faites » ne dupliquent pas les
+données. Ils calculent une vue dérivée de la liste complète. Le compteur
+reste global, même lorsqu'un seul sous-ensemble est affiché. Une tâche
+cochée ou décochée disparaît du filtre qui ne correspond plus à son état,
+sans être supprimée.
+
+\subsection{C2 -- Tuile de tâche réutilisable}
+
+\texttt{TuileTache}, dans \texttt{lib/widgets/tuile\_tache.dart}, est un
+widget sans état qui reçoit la tâche, une date de référence et deux rappels.
+Elle présente le titre, le drapeau de priorité, l'échéance et l'état
+terminé. Un titre terminé est barré ; un retard est mis en évidence. La
+case à cocher et l'ouverture du détail ont des actions distinctes.
+
+\subsection{C3 -- Mise en page et cas limites}
+
+Le compteur, les filtres et le menu de tri restent en tête de la page ; la
+liste occupe la zone défilante. Un message est affiché si le filtre ne
+retourne aucune tâche. Les titres de la liste sont tronqués sur une ligne,
+tandis que le détail montre le titre complet. Des tests couvrent les petites
+et grandes largeurs, dont 360 et 1280 pixels.
+
+\subsection{D1 -- Écran de détail}
+
+\texttt{EcranDetailTache} reçoit la tâche sélectionnée et la date de
+référence. Il affiche son titre, sa priorité, son échéance, le retard
+éventuel, sa note et son état. L'écran possède aussi l'action de changement
+d'état.
+
+\subsection{D2 -- Retour du détail vers la liste}
+
+La liste reste propriétaire de la collection. Le détail renvoie le résultat
+de son action à travers la navigation, puis la liste retrouve la tâche par
+son identifiant dans la collection complète. Cette recherche évite de
+confondre l'index visible sous un filtre avec l'index réel. Un retour arrière
+sans résultat ne modifie rien. Pour les bonus, les résultats du détail
+distinguent explicitement une tâche modifiée d'une tâche supprimée.
+
+\subsection{E1 -- Formulaire de création}
+
+\texttt{EcranFormulaireTache} présente quatre données : titre, priorité,
+échéance facultative et note facultative. Une création réussie renvoie une
+nouvelle tâche à la liste ; annuler le formulaire ne renvoie aucune tâche.
+La génération de l'identifiant est confiée à la liste et n'est appelée
+qu'après validation.
+
+\subsection{E2 -- Validation}
+
+Les validateurs de \texttt{validation\_formulaire\_tache.dart} sont des
+fonctions Dart indépendantes de Flutter. Le titre est obligatoire et limité
+à 60 caractères ; la note est limitée à 200 caractères. Les espaces de
+début et de fin sont retirés. Une échéance ne peut pas être antérieure à
+aujourd'hui lors d'une nouvelle saisie. Les erreurs sont affichées sous les
+champs et le formulaire reste ouvert tant que la saisie n'est pas valide.
+
+\subsection{F1 -- Tests}
+
+Les tests unitaires vérifient le modèle, le décodage JSON, les échéances,
+le bilan, les tris et les validateurs. Les tests de widgets parcourent les
+interactions de la liste, des filtres, du détail, du formulaire, ainsi que
+les quatre bonus. Ils sont exécutés avec \texttt{flutter test}.
+
+\subsection{F2 -- Organisation et qualité}
+
+Le point d'entrée de \texttt{lib/main.dart} configure l'application et
+affiche l'écran de liste. Les responsabilités sont réparties entre le
+modèle, les écrans, les widgets réutilisables et les tests. Les imports
+Material utilisent le package \texttt{material\_ui}, déclaré dans
+\texttt{pubspec.yaml}. Le formatage, l'analyse statique et les builds Web et
+Android debug sont vérifiés.
+
+\subsection{G1 -- Modifier une tâche}
+
+L'action « Modifier » ouvre le formulaire prérempli. L'enregistrement
+conserve l'identifiant et l'état de la tâche ; une échéance récurrente ou
+datée déjà passée reste conservée si elle n'est pas changée. La modification
+ne crée donc pas de doublon.
+
+\subsection{G2 -- Supprimer et annuler}
+
+L'action « Supprimer » retire la tâche et affiche une notification
+« Annuler ». L'index original est conservé pour restaurer la tâche à sa
+place. Le compteur et les listes filtrées sont alors recalculés.
+
+\subsection{G3 -- Trier et regrouper}
+
+Le menu propose le tri par priorité, échéance et titre. Le tri par échéance
+présente les groupes « En retard », « Datées », « Hebdomadaires » et « Sans
+échéance », dans cet ordre. Les retards réutilisent la fonction métier
+\texttt{estEnRetard} ; les échéances datées sont ordonnées par date et les
+échéances hebdomadaires par jour.
+
+\subsection{G4 -- Mise en page adaptative}
+
+Au-delà de 840 pixels de largeur disponible, la liste et le détail de la
+tâche sélectionnée sont affichés côte à côte. À 840 pixels ou moins,
+l'ouverture du détail conserve la navigation par page.
+
+\section{Conception et diagrammes}
+
+\subsection{Modèle de classes}
+
+Le diagramme résume les associations métier ; les flèches indiquent qu'une
+tâche possède une priorité et une échéance.
+
+\begin{lstlisting}
+Priorite
+  basse | normale | haute
+
+Echeance (classe scellee)
+  +-- SansEcheance
+  +-- EcheanceDate(date)
+  +-- EcheanceHebdomadaire(jourSemaine)
+
+Tache (immuable)
+  id : String
+  titre : String
+  priorite : Priorite
+  echeance : Echeance
+  note : String?
+  faite : bool
+  copieAvec(...) : Tache
+\end{lstlisting}
+
+\subsection{Propriété et propagation de l'état}
+
+L'état modifiable appartient au \texttt{State} de
+\texttt{EcranListeTaches} : la collection des tâches, le filtre choisi, le
+tri, l'identifiant sélectionné dans la disposition large et le compteur
+d'identifiants. Le compteur « à faire », la liste filtrée, les groupes de
+tri et les indicateurs de retard sont dérivés de ces données ; ils ne sont
+pas stockés une seconde fois.
+
+Le modèle \texttt{Tache} est immuable. Une action produit une nouvelle
+instance, puis la liste la remplace dans \texttt{setState}. En mode étroit,
+les écrans de détail et de formulaire renvoient un résultat par la pile de
+navigation. En mode large, le panneau de détail utilise les mêmes actions,
+mais met directement à jour le propriétaire d'état. Il n'existe donc
+qu'une collection faisant autorité.
+
+\subsection{Arbre des widgets de la liste}
+
+\begin{lstlisting}
+MesTachesApp
++-- MaterialApp
+    +-- EcranListeTaches (StatefulWidget, proprietaire de l'etat)
+        +-- Scaffold / AppBar
+        +-- compteur et filtres
+        +-- menu de tri
+        +-- LayoutBuilder
+        |   +-- largeur <= 840 : liste defilante
+        |   +-- largeur > 840 : liste | detail selectionne
+        +-- FloatingActionButton (ajouter)
+\end{lstlisting}
+
+\subsection{Navigation et résultats}
+
+\begin{lstlisting}
+Liste -- Ajouter --> Formulaire -- enregistrer --> Tache ou retour nul
+Liste -- ouvrir --> Detail -- retour --> aucune modification
+Detail -- modifier --> Formulaire -- enregistrer --> resultat modifie
+Detail -- supprimer --> resultat supprime --> liste + action Annuler
+\end{lstlisting}
+
+Dans le cas de la modification depuis le détail, le formulaire renvoie
+d'abord une tâche au détail ; le détail renvoie ensuite un résultat typé à
+la liste. Cette convention garde la liste comme propriétaire de l'état et
+rend le traitement de la suppression explicite.
+
+\section{Extraits de code expliqués}
+
+\subsection{Remplacement immuable}
+
+\begin{lstlisting}
+final tache = _taches[index];
+_taches[index] = tache.copieAvec(faite: !tache.faite);
+\end{lstlisting}
+
+L'ancien objet n'est pas modifié. Une nouvelle valeur remplace la tâche
+dans la collection détenue par l'écran ; \texttt{setState} provoque ensuite
+la reconstruction du compteur et des tuiles.
+
+\subsection{Validation pure}
+
+\begin{lstlisting}
+String? validerTitreTache(String? saisie) {
+  final titre = saisie?.trim() ?? '';
+  if (titre.isEmpty) return 'Le titre est obligatoire';
+  if (titre.length > 60) return '60 caractères au maximum';
+  return null;
+}
+\end{lstlisting}
+
+La règle est testable sans construire de widget. Le retrait des espaces
+est fait avant les contrôles d'obligation et de longueur.
+
+\subsection{Résultat typé du détail}
+
+\begin{lstlisting}
+sealed class ResultatDetailTache {
+  const ResultatDetailTache();
+}
+
+final class TacheModifieeDepuisDetail
+    extends ResultatDetailTache { ... }
+final class TacheSupprimeeDepuisDetail
+    extends ResultatDetailTache { ... }
+\end{lstlisting}
+
+Le type scellé rend exhaustif le traitement des actions du détail : la
+liste peut mettre à jour une tâche ou lancer le flux de suppression, sans
+confondre les deux opérations.
+
+\section{Résultats et vérification}
+
+\subsection{Fonctionnalités et preuves}
+
+Les scénarios de widget vérifient le démarrage, le compteur, les filtres,
+les changements d'état depuis la liste et le détail, les messages d'erreur,
+l'annulation et la création. Les tests de bonus vérifient la modification
+avec conservation de l'identifiant et de l'état, la suppression suivie de
+son annulation, l'ordre du tri et la disposition côte à côte au-delà du
+seuil responsive.
+
+\begin{center}
+\begin{tabular}{>{\bfseries}p{4.5cm}p{8.8cm}}
+  Vérification & Résultat\\ \hline
+  \texttt{dart format --set-exit-if-changed lib test} & Aucun fichier à reformater\\
+  \texttt{flutter analyze} & Aucun problème signalé\\
+  \texttt{flutter test} & 32 tests réussis\\
+  \texttt{flutter build web} & Compilation Web réussie\\
+  \texttt{flutter build apk --debug} & APK debug compilé\\
+\end{tabular}
+\end{center}
+
+Les tests couvrent également les cas limites de titres et notes, les
+échéances passées, les collections filtrées et les différentes largeurs
+d'écran. La compilation Android confirme que la cible Android se construit ;
+elle ne remplace pas un essai d'exécution sur un appareil physique.
+
+\subsection{Plateformes}
+
+La cible Web est construite et peut être lancée dans Chrome. La cible
+Android a été compilée en APK debug. Au moment du relevé de
+\texttt{flutter doctor}, aucun téléphone ni émulateur Android n'était
+connecté : l'exécution interactive Android n'a donc pas été vérifiée.
+Chrome et la cible Linux étaient détectés.
+
+\section{Installation, exécution et tests}
+
+Depuis une copie propre du projet, les commandes de préparation sont :
+
+\begin{lstlisting}
+flutter create --platforms=web,android .
+flutter pub get
+\end{lstlisting}
+
+Pour lancer et contrôler le projet :
+
+\begin{lstlisting}
+flutter run -d chrome
+flutter devices
+flutter run -d <id_appareil_android>
+flutter test
+flutter analyze
+dart format --set-exit-if-changed lib test
+flutter build web
+flutter build apk --debug
+\end{lstlisting}
+
+La commande Android nécessite un émulateur démarré ou un appareil autorisé,
+dont l'identifiant apparaît dans \texttt{flutter devices}.
+
+\section{Environnement et dépendances}
+
+\begin{itemize}
+  \item Système relevé : Ubuntu 24.04.5 LTS, Linux x86\_64.
+  \item Flutter stable 3.50.3 ; Dart 3.14.3.
+  \item Android SDK 36.0 ; licences acceptées.
+  \item Navigateur Web : Google Chrome 158.0.8127.88.
+  \item Éditeur : Visual Studio Code ; version de l'éditeur et versions
+        des extensions Flutter/Dart non relevées.
+  \item Dépendance UI : \texttt{material\_ui \^{}1.14.0} ; autres
+        dépendances directes : \texttt{cupertino\_icons}.
+  \item Dépendances de développement : \texttt{flutter\_test} et
+        \texttt{flutter\_lints}.
+\end{itemize}
+
+\section{Difficultés et limites}
+
+Les données sont gardées uniquement en mémoire et lues depuis le JSON
+d'exemple au démarrage. Il n'y a pas de persistance locale ni de service
+distant ; les créations, modifications et suppressions sont donc perdues
+après un redémarrage. L'exécution interactive Android n'a pas été vérifiée
+sur un appareil connecté, même si la compilation debug réussit.
+
+Les champs d'identité de la page de titre et les dates des séances sont à
+compléter par les membres du groupe. La vidéo de démonstration et son URL
+ne figurent pas encore dans les éléments disponibles ; elles devront être
+ajoutées pour la remise. Les captures d'écran peuvent également être
+insérées dans cette section si elles sont produites pour l'archive finale.
+
+\section{Utilisation des outils d'intelligence artificielle}
+
+GitHub Copilot a été utilisé pour générer les tests à chaque étape du TP
+et pour aider à comprendre la partie F, notamment l'organisation des tests
+unitaires et des tests de widgets. Les tests générés ont été exécutés avec
+\texttt{flutter test} et leurs résultats vérifiés. Le modèle précis affiché
+par l'interface n'a pas été consigné.
+
+\section{Améliorations possibles}
+
+\begin{itemize}
+  \item Persister les tâches localement, puis étudier une synchronisation
+        avec un service REST dans la suite du projet.
+  \item Ajouter des tests ciblés d'accessibilité et des tests de parcours
+        sur un navigateur réel et un émulateur Android.
+  \item Compléter les parcours de démonstration vidéo et intégrer des
+        captures représentatives des tests.
+  \item Ajouter une confirmation de suppression ou un historique si le
+        produit devait gérer des tâches importantes à long terme.
+\end{itemize}
+
+\section{Conclusion}
+
+Le projet met en œuvre un modèle Dart immuable, des règles métier testables,
+une interface Flutter organisée en écrans et widgets réutilisables, et une
+navigation dont la liste conserve la responsabilité de l'état. Les
+fonctionnalités des parties A à F et les bonus G1 à G4 sont implémentés.
+Les tests, l'analyse et les builds Web et Android debug sont réussis. Les
+principales suites à donner sont la persistance des données, la vérification
+sur appareil Android et la préparation des éléments de remise manquants.
+
+\section{Références}
+
+\begin{enumerate}
+  \item Sujet \textit{HAI912I -- TP 1 : Fondamentaux de Dart et Flutter},
+        année 2026--2027, notamment les sections sur les livrables, le
+        rapport et les bonus. Document fourni avec le projet, consulté le
+        20 décembre 2026.
+  \item Annexe \textit{HAI912I\_TP1\_Annexe\_Flutter\_2026-2027.pdf},
+        fournie avec le sujet, consultée le 20 décembre 2026.
+  \item Flutter, installation :
+        \url{https://docs.flutter.dev/install} (consulté le 20 décembre 2026).
+  \item Flutter, cible Web :
+        \url{https://docs.flutter.dev/platform-integration/web/setup}
+        (consulté le 20 décembre 2026).
+  \item Flutter, cible Android :
+        \url{https://docs.flutter.dev/platform-integration/android/setup}
+        (consulté le 20 décembre 2026).
+  \item Flutter, navigation :
+        \url{https://docs.flutter.dev/ui/navigation}
+        (consulté le 20 décembre 2026).
+  \item Flutter, validation des formulaires :
+        \url{https://docs.flutter.dev/cookbook/forms/validation}
+        (consulté le 20 décembre 2026).
+  \item Flutter, tests unitaires :
+        \url{https://docs.flutter.dev/cookbook/testing/unit/introduction}
+        (consulté le 20 décembre 2026).
+  \item Flutter, tests de widgets :
+        \url{https://docs.flutter.dev/cookbook/testing/widget/introduction}
+        (consulté le 20 décembre 2026).
+  \item Dart, documentation du langage :
+        \url{https://dart.dev/language} (consulté le 20 décembre 2026).
+\end{enumerate}
+
+\end{document}

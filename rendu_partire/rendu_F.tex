@@ -1,0 +1,73 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{listings}
+\geometry{margin=2.5cm}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible
+}
+
+\title{TP 1 -- Application « Mes tâches »\\Rendu de la partie F}
+\author{HAI912I -- Développement mobile avancé, IoT et embarqué}
+\date{Année universitaire 2026--2027}
+
+\begin{document}
+\maketitle
+
+\section{F1 -- Tests}
+Les tests sont dans \texttt{test/}. Les tests unitaires couvrent le modèle
+et ses conversions JSON : priorités, données facultatives ou invalides,
+échéances, retards, bilan, filtrage, ordre et immuabilité. Les
+validateurs du formulaire sont également testés comme des fonctions Dart
+ordinaires.
+
+Les tests de widgets conservent le test de démarrage fourni et vérifient
+les interactions des parties B à E : compteur, filtres, tuile, navigation
+et retour du détail, cas où le formulaire reste ouvert après une saisie
+invalide, annulation et création valide avec échéance.
+
+\section{F2 -- Organisation et qualité}
+\texttt{main.dart} ne contient que le point d'entrée et la configuration
+de l'application. Chaque écran a son fichier dans \texttt{lib/ecrans/},
+et la tuile réutilisable est dans \texttt{lib/widgets/}. Les règles
+réutilisent les fonctions du modèle et les validateurs restent séparés de
+l'interface. Aucun appel à \texttt{print}, code mort ou fichier Dart
+inutilisé n'a été relevé.
+
+Pour supprimer les avertissements de dépréciation apparus avec la
+version actuelle de Flutter, les imports Material ont été migrés vers le
+package officiel \texttt{material\_ui}. La dépendance est déclarée dans
+\texttt{pubspec.yaml} et verrouillée dans \texttt{pubspec.lock}.
+
+\section{Vérifications}
+\begin{lstlisting}
+flutter pub get
+dart format --set-exit-if-changed lib test
+flutter analyze
+flutter test
+flutter build web
+flutter build apk --debug
+\end{lstlisting}
+Les commandes se sont terminées sans problème : le formatage ne propose
+aucune modification, l'analyseur ne trouve aucun problème, les 28 tests
+passent, et les builds Web et APK debug réussissent. La chaîne Android
+était installée et ses licences acceptées.
+
+\section{Fichiers réalisés}
+\begin{itemize}
+  \item \texttt{test/modele/taches\_test.dart} : tests unitaires du modèle.
+  \item \texttt{test/ecrans/validation\_formulaire\_tache\_test.dart} :
+        tests unitaires des validateurs.
+  \item \texttt{test/widget\_test.dart} : tests de widgets des parcours
+        principaux.
+  \item \texttt{lib/ecrans/ecran\_liste\_taches.dart} : écran de liste
+        séparé du point d'entrée.
+\end{itemize}
+
+\end{document}

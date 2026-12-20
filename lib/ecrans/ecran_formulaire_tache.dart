@@ -1,11 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mes_taches/ecrans/validation_formulaire_tache.dart';
 import 'package:mes_taches/modele/taches.dart';
 
 class EcranFormulaireTache extends StatefulWidget {
-  const EcranFormulaireTache({required this.genererIdentifiant, super.key});
+  const EcranFormulaireTache({
+    required this.genererIdentifiant,
+    this.tacheInitiale,
+    super.key,
+  });
 
   final String Function() genererIdentifiant;
+  final Tache? tacheInitiale;
 
   @override
   State<EcranFormulaireTache> createState() => _EcranFormulaireTacheState();
@@ -14,9 +19,19 @@ class EcranFormulaireTache extends StatefulWidget {
 class _EcranFormulaireTacheState extends State<EcranFormulaireTache> {
   final _cleFormulaire = GlobalKey<FormState>();
   final _cleEcheance = GlobalKey<FormFieldState<DateTime?>>();
-  final _controleurTitre = TextEditingController();
-  final _controleurNote = TextEditingController();
-  Priorite _priorite = Priorite.normale;
+  late final TextEditingController _controleurTitre;
+  late final TextEditingController _controleurNote;
+  late Priorite _priorite;
+  bool _echeanceModifiee = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final tache = widget.tacheInitiale;
+    _controleurTitre = TextEditingController(text: tache?.titre ?? '');
+    _controleurNote = TextEditingController(text: tache?.note ?? '');
+    _priorite = tache?.priorite ?? Priorite.normale;
+  }
 
   @override
   void dispose() {
@@ -52,6 +67,7 @@ class _EcranFormulaireTacheState extends State<EcranFormulaireTache> {
     if (etat == null) {
       throw StateError('Le champ échéance n’est pas encore construit.');
     }
+    _echeanceModifiee = true;
     etat.didChange(date);
   }
 
@@ -64,12 +80,19 @@ class _EcranFormulaireTacheState extends State<EcranFormulaireTache> {
 
     final date = _cleEcheance.currentState?.value;
     final note = _controleurNote.text.trim();
+    final echeanceInitiale = widget.tacheInitiale?.echeance;
+    final echeance = date != null
+        ? EcheanceDate(date)
+        : !_echeanceModifiee && echeanceInitiale != null
+        ? echeanceInitiale
+        : const SansEcheance();
     final tache = Tache(
-      id: widget.genererIdentifiant(),
+      id: widget.tacheInitiale?.id ?? widget.genererIdentifiant(),
       titre: _controleurTitre.text.trim(),
       priorite: _priorite,
-      echeance: date == null ? const SansEcheance() : EcheanceDate(date),
+      echeance: echeance,
       note: note.isEmpty ? null : note,
+      faite: widget.tacheInitiale?.faite ?? false,
     );
     Navigator.of(context).pop(tache);
   }
@@ -77,7 +100,11 @@ class _EcranFormulaireTacheState extends State<EcranFormulaireTache> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Nouvelle tâche')),
+      appBar: AppBar(
+        title: Text(
+          widget.tacheInitiale == null ? 'Nouvelle tâche' : 'Modifier la tâche',
+        ),
+      ),
       body: SingleChildScrollView(
         child: Form(
           key: _cleFormulaire,
@@ -120,10 +147,33 @@ class _EcranFormulaireTacheState extends State<EcranFormulaireTache> {
                 const SizedBox(height: 16),
                 FormField<DateTime?>(
                   key: _cleEcheance,
-                  validator: (date) =>
-                      validerEcheanceTache(date, aujourdhui: DateTime.now()),
+                  initialValue: switch (widget.tacheInitiale?.echeance) {
+                    EcheanceDate(:final date) => date,
+                    _ => null,
+                  },
+                  validator: (date) {
+                    final initiale = widget.tacheInitiale?.echeance;
+                    if (!_echeanceModifiee &&
+                        initiale is EcheanceDate &&
+                        date != null &&
+                        date.year == initiale.date.year &&
+                        date.month == initiale.date.month &&
+                        date.day == initiale.date.day) {
+                      return null;
+                    }
+                    return validerEcheanceTache(
+                      date,
+                      aujourdhui: DateTime.now(),
+                    );
+                  },
                   builder: (etat) {
                     final date = etat.value;
+                    final echeanceHebdomadaire = !_echeanceModifiee
+                        ? switch (widget.tacheInitiale?.echeance) {
+                            EcheanceHebdomadaire() => true,
+                            _ => false,
+                          }
+                        : false;
                     return InputDecorator(
                       decoration: InputDecoration(
                         labelText: 'Échéance',
@@ -134,9 +184,13 @@ class _EcranFormulaireTacheState extends State<EcranFormulaireTache> {
                         children: [
                           Expanded(
                             child: Text(
-                              date == null
-                                  ? 'Aucune échéance'
-                                  : libelleEcheance(EcheanceDate(date)),
+                              date != null
+                                  ? libelleEcheance(EcheanceDate(date))
+                                  : echeanceHebdomadaire
+                                  ? libelleEcheance(
+                                      widget.tacheInitiale!.echeance,
+                                    )
+                                  : 'Aucune échéance',
                             ),
                           ),
                           TextButton.icon(
@@ -145,7 +199,7 @@ class _EcranFormulaireTacheState extends State<EcranFormulaireTache> {
                             icon: const Icon(Icons.calendar_today),
                             label: Text(date == null ? 'Choisir' : 'Modifier'),
                           ),
-                          if (date != null)
+                          if (date != null || echeanceHebdomadaire)
                             IconButton(
                               key: const ValueKey('effacer-echeance'),
                               onPressed: () => _definirEcheance(null),

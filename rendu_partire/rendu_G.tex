@@ -1,0 +1,63 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{listings}
+\geometry{margin=2.5cm}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible
+}
+
+\title{TP 1 -- Application « Mes tâches »\\Rendu de la partie G -- Bonus}
+\author{HAI912I -- Développement mobile avancé, IoT et embarqué}
+\date{Année universitaire 2026--2027}
+
+\begin{document}
+\maketitle
+
+\section{G1 -- Modifier une tâche}
+Le détail propose désormais l'action « Modifier », qui ouvre le formulaire
+avec les valeurs actuelles de la tâche : titre, priorité, note et échéance.
+L'enregistrement conserve l'identifiant et l'état « faite » ; les échéances
+hebdomadaires et les échéances datées déjà passées restent également
+préservées si elles ne sont pas modifiées. L'édition ne crée donc pas une
+nouvelle tâche.
+
+\section{G2 -- Supprimer et annuler}
+L'action « Supprimer » du détail retire la tâche de la liste et affiche une
+notification avec l'action « Annuler ». L'index de la tâche avant sa
+suppression est conservé afin que l'annulation la réinsère à sa place. Le
+compteur et les filtres sont recalculés à partir de la liste mise à jour.
+
+\section{G3 -- Trier et regrouper}
+Le menu « Trier par » permet d'ordonner les tâches par priorité, échéance ou
+titre. Le tri par échéance rassemble les tâches en sections : « En retard »,
+« Datées », « Hebdomadaires » et « Sans échéance ». Les retards sont calculés
+à l'aide de la fonction métier \texttt{estEnRetard} ; les échéances datées
+et hebdomadaires sont ordonnées chronologiquement ou par jour de semaine.
+Les groupes vides ne sont pas affichés.
+
+\section{G4 -- Mise en page adaptative}
+Lorsque la largeur disponible dépasse 840 pixels, la liste et le détail de
+la tâche sélectionnée sont affichés côte à côte. En dessous de ce seuil,
+l'ouverture du détail conserve la navigation par page utilisée dans les
+parties précédentes.
+
+\section{Vérifications}
+Des tests de widgets vérifient l'édition sans changement d'identifiant,
+la suppression suivie de son annulation, l'affichage des sections du tri
+par échéance et la sélection du détail en affichage large.
+
+\begin{lstlisting}
+dart format --set-exit-if-changed lib test
+flutter analyze
+flutter test
+flutter build web
+\end{lstlisting}
+
+\end{document}

@@ -30,6 +30,31 @@ void main() {
       expect(taches[0].echeance, isA<SansEcheance>());
     });
 
+    test('lit un JSON sans échéance puis avec échéance et note', () {
+      final sansOptions = tacheDepuisJson({
+        'id': 'sans-options',
+        'title': 'Lire',
+        'priority': 'normal',
+        'done': false,
+      });
+      final avecOptions = tacheDepuisJson({
+        'id': 'avec-options',
+        'title': 'Payer',
+        'priority': 'high',
+        'done': false,
+        'due': '2026-12-21',
+        'note': 'virement',
+      });
+
+      expect(sansOptions.echeance, isA<SansEcheance>());
+      expect(avecOptions.echeance, isA<EcheanceDate>());
+      expect(
+        (avecOptions.echeance as EcheanceDate).date,
+        DateTime(2026, 12, 21),
+      );
+      expect(avecOptions.note, 'virement');
+    });
+
     test('rejette les données obligatoires et facultatives mal formées', () {
       final valide = <String, Object?>{
         'id': 't1',
