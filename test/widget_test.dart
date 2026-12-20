@@ -25,26 +25,6 @@ void main() {
     expect(find.byTooltip('Priorité Haute'), findsAtLeastNWidgets(1));
   });
 
-  testWidgets('ajoute une tâche et lui donne un identifiant unique', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const MesTachesApp());
-
-    await tester.tap(find.text('Ajouter'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ajouter'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('7 à faire'), findsOneWidget);
-    expect(find.byKey(const ValueKey('tache-ajout-1')), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('tache-ajout-2')),
-      300,
-      scrollable: find.byType(Scrollable),
-    );
-    expect(find.byKey(const ValueKey('tache-ajout-2')), findsOneWidget);
-  });
-
   testWidgets('cocher puis décocher met à jour le compteur', (tester) async {
     await tester.pumpWidget(const MesTachesApp());
 
@@ -226,6 +206,117 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Faire les courses'), findsOneWidget);
   });
+
+  testWidgets('un formulaire invalide reste ouvert avec ses erreurs', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MesTachesApp());
+    await tester.tap(find.text('Ajouter'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Le titre est obligatoire'), findsOneWidget);
+    expect(find.text('Nouvelle tâche'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('champ-titre')),
+      List.filled(61, 'x').join(),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('champ-note')),
+      List.filled(201, 'n').join(),
+    );
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(find.text('60 caractères au maximum'), findsOneWidget);
+    expect(find.text('200 caractères au maximum'), findsOneWidget);
+    expect(find.text('Nouvelle tâche'), findsOneWidget);
+  });
+
+  testWidgets('annuler le formulaire ne crée aucune tâche', (tester) async {
+    await tester.pumpWidget(const MesTachesApp());
+    await tester.tap(find.text('Ajouter'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('champ-titre')),
+      'Ne pas ajouter',
+    );
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('5 à faire'), findsOneWidget);
+    expect(find.text('Ne pas ajouter'), findsNothing);
+  });
+
+  testWidgets(
+    'enregistrer crée une tâche normalisée avec échéance et identifiant unique',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(const MesTachesApp());
+
+      await tester.tap(find.text('Ajouter'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('champ-titre')),
+        '  Réviser  ',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('champ-note')),
+        '  Relire les notes  ',
+      );
+      await tester.tap(find.byKey(const ValueKey('champ-priorite')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Haute'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('choisir-echeance')));
+      await tester.pumpAndSettle();
+
+      final aujourdHui = DateTime.now();
+      await tester.tap(find.text(aujourdHui.day.toString()).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('6 à faire'), findsOneWidget);
+      expect(find.byKey(const ValueKey('tache-ajout-1')), findsOneWidget);
+      expect(find.text('Réviser'), findsOneWidget);
+      expect(
+        find.text('pour le ${aujourdHui.day}/${aujourdHui.month}'),
+        findsOneWidget,
+      );
+
+      final titrePremiereTache = find.text('Réviser');
+      await tester.tap(titrePremiereTache);
+      await tester.pumpAndSettle();
+      expect(find.text('Relire les notes'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Ajouter'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('champ-titre')),
+        'Deuxième tâche',
+      );
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('7 à faire'), findsOneWidget);
+      final deuxiemeTache = find.byKey(const ValueKey('tache-ajout-2'));
+      expect(deuxiemeTache, findsOneWidget);
+      await tester.tap(find.text('Deuxième tâche'));
+      await tester.pumpAndSettle();
+      expect(find.text('Normale'), findsOneWidget);
+      expect(find.text('Aucune note'), findsOneWidget);
+    },
+  );
 }
 
 Finder _checkbox(String id) => find.descendant(

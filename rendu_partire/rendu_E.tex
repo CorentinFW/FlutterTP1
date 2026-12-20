@@ -1,0 +1,95 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{listings}
+\geometry{margin=2.5cm}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible
+}
+
+\title{TP 1 -- Application « Mes tâches »\\Rendu de la partie E}
+\author{HAI912I -- Développement mobile avancé, IoT et embarqué}
+\date{Année universitaire 2026--2027}
+
+\begin{document}
+\maketitle
+
+\section{Objectif}
+La partie E remplace l'ajout provisoire par un écran de création avec
+validation. Le formulaire est dans
+\texttt{lib/ecrans/ecran\_formulaire\_tache.dart}; les validateurs Dart,
+indépendants de Flutter, sont dans
+\texttt{lib/ecrans/validation\_formulaire\_tache.dart}.
+
+\section{E1 -- Formulaire de création}
+Le bouton « Ajouter » ouvre un formulaire qui comprend un titre, une
+priorité initialisée à « Normale », une échéance facultative choisie avec
+le date picker et une note multiligne facultative. Le retour arrière
+ferme le formulaire sans résultat, donc sans création.
+
+Après validation, le formulaire construit une nouvelle tâche immuable
+et la renvoie à l'écran de liste avec \texttt{Navigator.pop}. La liste
+reste propriétaire de sa collection et ajoute cette tâche après
+réception du résultat, si son widget est toujours monté.
+
+L'écran de liste fournit le générateur d'identifiants. Il incrémente un
+compteur et vérifie que l'identifiant candidat n'existe pas déjà dans la
+collection complète avant de le retourner. Le formulaire n'appelle ce
+générateur qu'après validation réussie : une saisie invalide ou une
+annulation ne consomme donc aucun identifiant.
+
+\section{E2 -- Validation des saisies}
+Le titre, après suppression des espaces en début et fin, est obligatoire
+et limité à 60 caractères. La note est limitée à 200 caractères après
+suppression des espaces ; si elle est vide après cette normalisation,
+la tâche reçoit une note nulle.
+
+Le date picker empêche le choix d'une date antérieure à aujourd'hui. Le
+validateur vérifie aussi la date au moment de l'enregistrement, en
+comparant les jours et non les heures. Il traite le cas où une date
+choisie deviendrait passée pendant que le formulaire reste ouvert. Les
+validateurs renvoient un message sous chaque champ invalide, et
+\texttt{FormState.validate()} empêche la fermeture du formulaire tant
+que ces règles ne sont pas respectées.
+
+Les contrôleurs des champs texte appartiennent à l'état du formulaire
+et sont libérés dans \texttt{dispose()}.
+
+\section{Tests et vérifications}
+Les tests vérifient les limites du titre et de la note, les échéances
+passées, l'affichage des erreurs, l'annulation, la normalisation, la
+création avec date, priorité et note, ainsi que l'unicité des
+identifiants de plusieurs créations.
+
+\begin{lstlisting}
+flutter test
+flutter analyze
+flutter build web
+\end{lstlisting}
+Les 27 tests passent et la compilation Web réussit. L'analyseur ne
+signale pas d'erreur de code, mais retourne cinq informations indiquant
+que l'import \texttt{package:flutter/material.dart} est déprécié dans
+cette version de Flutter. Dans le navigateur à 360 pixels, le formulaire,
+le message d'erreur d'un titre vide et le date picker ont aussi été
+vérifiés visuellement sans débordement.
+
+\section{Fichiers réalisés}
+\begin{itemize}
+  \item \texttt{lib/ecrans/ecran\_formulaire\_tache.dart} : formulaire,
+        sélection de date et construction du résultat.
+  \item \texttt{lib/ecrans/validation\_formulaire\_tache.dart} :
+        validateurs purs et testables.
+  \item \texttt{lib/main.dart} : ouverture du formulaire, identifiants
+        uniques et ajout de la tâche renvoyée.
+  \item \texttt{test/ecrans/validation\_formulaire\_tache\_test.dart} :
+        tests unitaires des validateurs.
+  \item \texttt{test/widget\_test.dart} : tests widget du formulaire.
+\end{itemize}
+
+\end{document}
