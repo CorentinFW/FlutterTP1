@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:mes_taches/donnees/exemples.dart';
 import 'package:mes_taches/ecrans/ecran_detail_tache.dart';
+import 'package:mes_taches/ecrans/ecran_formulaire_tache.dart';
 import 'package:mes_taches/modele/taches.dart';
 import 'package:mes_taches/widgets/tuile_tache.dart';
 
@@ -54,16 +55,25 @@ class _EcranListeTachesState extends State<EcranListeTaches> {
     _FiltreTaches.faites => 'Aucune tâche faite',
   };
 
-  void _ajouterTache() {
+  String _genererIdentifiant() {
     String id;
     do {
       id = 'ajout-${_prochainIdentifiant++}';
     } while (_taches.any((tache) => tache.id == id));
+    return id;
+  }
+
+  Future<void> _ajouterTache() async {
+    final nouvelleTache = await Navigator.of(context).push<Tache>(
+      MaterialPageRoute(
+        builder: (context) =>
+            EcranFormulaireTache(genererIdentifiant: _genererIdentifiant),
+      ),
+    );
+    if (!mounted || nouvelleTache == null) return;
 
     setState(() {
-      _taches.add(
-        Tache(id: id, titre: 'Nouvelle tâche', priorite: Priorite.normale),
-      );
+      _taches.add(nouvelleTache);
     });
   }
 
