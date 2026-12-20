@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:mes_taches/donnees/exemples.dart';
+import 'package:mes_taches/ecrans/ecran_detail_tache.dart';
 import 'package:mes_taches/modele/taches.dart';
 import 'package:mes_taches/widgets/tuile_tache.dart';
 
@@ -76,6 +77,29 @@ class _EcranListeTachesState extends State<EcranListeTaches> {
     });
   }
 
+  Future<void> _ouvrirTache(String id) async {
+    final index = _taches.indexWhere((tache) => tache.id == id);
+    if (index == -1) return;
+    final tache = _taches[index];
+
+    final tacheModifiee = await Navigator.of(context).push<Tache>(
+      MaterialPageRoute(
+        builder: (context) =>
+            EcranDetailTache(tache: tache, aujourdhui: DateTime.now()),
+      ),
+    );
+    if (!mounted || tacheModifiee == null) return;
+
+    setState(() {
+      final indexCourant = _taches.indexWhere(
+        (tache) => tache.id == tacheModifiee.id,
+      );
+      if (indexCourant != -1) {
+        _taches[indexCourant] = tacheModifiee;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final tachesVisibles = _tachesFiltrees;
@@ -132,7 +156,7 @@ class _EcranListeTachesState extends State<EcranListeTaches> {
                         tache: tache,
                         aujourdhui: aujourdhui,
                         onBasculer: () => _basculerEtat(tache.id),
-                        onOuvrir: () {},
+                        onOuvrir: () => _ouvrirTache(tache.id),
                       );
                     },
                   ),

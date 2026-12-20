@@ -1,0 +1,83 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{listings}
+\geometry{margin=2.5cm}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible
+}
+
+\title{TP 1 -- Application « Mes tâches »\\Rendu de la partie D}
+\author{HAI912I -- Développement mobile avancé, IoT et embarqué}
+\date{Année universitaire 2026--2027}
+
+\begin{document}
+\maketitle
+
+\section{Objectif}
+La partie D ajoute un écran de détail et permet de modifier l'état d'une
+tâche depuis cet écran. La vue est définie dans
+\texttt{lib/ecrans/ecran\_detail\_tache.dart}; l'écran de liste orchestre
+la navigation et applique le résultat.
+
+\section{D1 -- Écran de détail}
+Toucher le contenu d'une tuile, en dehors de sa case à cocher, ouvre
+\texttt{EcranDetailTache}. L'écran affiche le titre complet, la priorité,
+le libellé de l'échéance, le retard éventuel, la note ou « Aucune note »,
+ainsi que l'état « Faite » ou « À faire ». La barre d'application fournit
+le retour vers la liste.
+
+\section{D2 -- Agir depuis le détail}
+Le bouton d'action indique l'opération possible : « Marquer comme faite »
+ou « Marquer à faire ». Il crée une nouvelle tâche avec
+\texttt{copieAvec}, puis ferme l'écran en renvoyant cette tâche avec
+\texttt{Navigator.pop}. L'instance d'origine reste donc immuable.
+
+La liste attend le résultat de \texttt{Navigator.push<Tache>}. Si
+l'utilisateur revient avec le bouton de retour, le résultat est nul et
+aucune tâche n'est modifiée. Si une tâche est renvoyée, l'écran vérifie
+\texttt{mounted}, la retrouve dans la collection complète à l'aide de son
+identifiant, puis la remplace dans \texttt{setState}. La recherche par
+identifiant est importante : avec un filtre actif, la position dans la
+liste affichée ne correspond pas nécessairement à la position dans la
+collection complète.
+
+Le choix du résultat de navigation évite de donner au détail la
+responsabilité de modifier directement l'état de la liste. La liste reste
+propriétaire de ses tâches et applique explicitement le changement reçu.
+
+\section{Tests et vérifications}
+Les tests vérifient le contenu du détail, le retour sans modification,
+l'affichage d'une échéance en retard, et le marquage de la deuxième tâche
+du filtre « À faire ». Ils contrôlent que cette même tâche disparaît de
+ce filtre, que le compteur diminue et qu'elle apparaît ensuite dans
+« Faites ».
+
+\begin{lstlisting}
+flutter test
+flutter analyze
+flutter build web
+\end{lstlisting}
+Les 22 tests passent et la compilation Web réussit. Le parcours avec le
+filtre « À faire » a aussi été vérifié dans le navigateur : la deuxième
+tâche marquée comme faite disparaît de ce filtre, le compteur diminue et
+la tâche apparaît dans « Faites ». \texttt{flutter analyze} ne signale
+pas d'erreur de code, mais relève quatre informations sur la
+dépréciation de \texttt{package:flutter/material.dart}.
+
+\section{Fichiers réalisés}
+\begin{itemize}
+  \item \texttt{lib/ecrans/ecran\_detail\_tache.dart} : affichage complet
+        et commande de changement d'état.
+  \item \texttt{lib/main.dart} : navigation, réception du résultat et
+        remplacement de la bonne tâche.
+  \item \texttt{test/widget\_test.dart} : tests widget de la partie D.
+\end{itemize}
+
+\end{document}

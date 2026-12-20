@@ -167,6 +167,65 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  testWidgets(
+    'le détail affiche les informations et le retour ne modifie rien',
+    (tester) async {
+      await tester.pumpWidget(const MesTachesApp());
+
+      await tester.tap(find.text('Relire le CM 01'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Détail de la tâche'), findsOneWidget);
+      expect(find.text('records, patterns, classes scellées'), findsOneWidget);
+      expect(find.text('Normale'), findsOneWidget);
+      expect(find.text('sans échéance'), findsOneWidget);
+      expect(find.text('À faire'), findsOneWidget);
+      expect(find.text('Marquer comme faite'), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('5 à faire'), findsOneWidget);
+
+      await tester.tap(find.text('Installer Flutter'));
+      await tester.pumpAndSettle();
+      expect(find.text('Faite'), findsOneWidget);
+      expect(find.text('Marquer à faire'), findsOneWidget);
+    },
+  );
+
+  testWidgets('le détail signale une échéance en retard', (tester) async {
+    await tester.pumpWidget(const MesTachesApp());
+
+    await tester.tap(find.text('Appeler le dentiste'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('pour le 20/11'), findsOneWidget);
+    expect(find.text('En retard'), findsOneWidget);
+    expect(find.text('Aucune note'), findsOneWidget);
+  });
+
+  testWidgets('le résultat du détail met à jour la bonne tâche filtrée', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MesTachesApp());
+    await tester.tap(find.text('À faire'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Faire les courses'));
+    await tester.pumpAndSettle();
+    expect(find.text('Détail de la tâche'), findsOneWidget);
+    await tester.tap(find.text('Marquer comme faite'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('4 à faire'), findsOneWidget);
+    expect(find.text('Faire les courses'), findsNothing);
+    expect(find.text('Relire le CM 01'), findsOneWidget);
+
+    await tester.tap(find.text('Faites'));
+    await tester.pumpAndSettle();
+    expect(find.text('Faire les courses'), findsOneWidget);
+  });
 }
 
 Finder _checkbox(String id) => find.descendant(
