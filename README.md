@@ -67,11 +67,11 @@ Chrome est la cible Web vérifiée. Le projet se lance avec
 
 ### Android
 
-La compilation debug a réussi avec `flutter build apk --debug`. Aucun
-téléphone ni émulateur Android n'était connecté lors de la vérification ;
-l'exécution interactive sur Android n'a donc pas été testée. Un Android SDK
-et un émulateur ou appareil configuré sont nécessaires pour lancer cette
-cible.
+Le projet a été porté sur un téléphone Android à l'aide d'Android Studio.
+L'application y a été lancée et ses fonctionnalités ont répondu correctement.
+La compilation debug a également réussi avec `flutter build apk --debug`.
+Pour reproduire cet essai, un Android SDK et un émulateur ou téléphone
+configuré sont nécessaires.
 
 ## Installation depuis une copie propre
 

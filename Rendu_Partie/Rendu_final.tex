@@ -6,6 +6,7 @@
 \usepackage{lmodern}
 \usepackage{geometry}
 \usepackage{array}
+\usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage{hyperref}
@@ -30,30 +31,24 @@
 \begin{document}
 
 \begin{titlepage}
-  \centering
-  {\Large Université de Montpellier\\
-  Faculté des Sciences\par}
-  \vspace{1.5cm}
-  {\large HAI912I -- Développement mobile avancé, IoT et embarqué\par}
-  \vspace{0.5cm}
-  {\large TP 1 -- Fondamentaux de Dart et Flutter\par}
-  \vspace{2cm}
-  {\huge\bfseries Compte-rendu d'ingénierie\par}
-  \vspace{0.8cm}
-  {\LARGE Application « Mes tâches »\par}
-  \vfill
-
-  \begin{tabular}{>{\bfseries}p{4.2cm}p{9cm}}
-    Enseignant & Bachar Rima\\[0.35cm]
-    Année universitaire & 2026--2027\\[0.35cm]
-    Dates des séances & \textit{À compléter}\\[0.5cm]
-    Membre 1 & Prénom, nom, numéro étudiant et parcours : \textit{à compléter}\\[0.35cm]
-    Membre 2 & Prénom, nom, numéro étudiant et parcours : \textit{à compléter si binôme}\\
-  \end{tabular}
+  \noindent
+  \makebox[\textwidth][s]{%
+    \includegraphics[width=4cm,height=2.5cm,keepaspectratio]{image/UM.png}%
+    \hfill
+    \includegraphics[width=4cm,height=2.5cm,keepaspectratio]{image/fds.jpg}%
+  }
 
   \vfill
-  {\large Dépôt Git : \url{https://github.com/CorentinFW/FlutterTP1}\par}
-  \vspace{0.5cm}
+  \begin{center}
+    {\Huge\bfseries TP1 Flutter\par}
+    \vspace{0.7cm}
+    {\LARGE Mes Taches\par}
+    \vspace{2cm}
+    {\Large\bfseries Anthony Hommais 22010461} \\
+    \vspace{0.5cm}
+    {\Large\bfseries Corentin Fay 22013398}
+  \end{center}
+  \vfill
 \end{titlepage}
 
 \tableofcontents
@@ -67,10 +62,7 @@ progressivement un modèle Dart, une liste interactive, des filtres, un écran
 de détail, un formulaire validé, des tests, puis les bonus de modification,
 suppression annulable, tri et mise en page adaptative.
 
-Les principaux objectifs techniques étaient de préserver un modèle
-immuable, de séparer les règles métier de l'interface, de maintenir une
-source d'état unique, et de valider les parcours par des tests unitaires et
-des tests de widgets. Les parties A à F sont réalisées ; les quatre bonus
+Les parties A à F sont réalisées ; les quatre bonus
 G1 à G4 sont également implémentés.
 
 \section{Réponses étape par étape}
@@ -359,16 +351,15 @@ seuil responsive.
 
 Les tests couvrent également les cas limites de titres et notes, les
 échéances passées, les collections filtrées et les différentes largeurs
-d'écran. La compilation Android confirme que la cible Android se construit ;
-elle ne remplace pas un essai d'exécution sur un appareil physique.
+d'écran.
 
 \subsection{Plateformes}
 
-La cible Web est construite et peut être lancée dans Chrome. La cible
-Android a été compilée en APK debug. Au moment du relevé de
-\texttt{flutter doctor}, aucun téléphone ni émulateur Android n'était
-connecté : l'exécution interactive Android n'a donc pas été vérifiée.
-Chrome et la cible Linux étaient détectés.
+L'application a été développée dans Visual Studio Code et exécutée dans
+Google Chrome pendant le développement et les vérifications Web. Elle a
+ensuite été portée sur un téléphone Android à l'aide d'Android Studio.
+L'application a été lancée sur le téléphone et ses fonctionnalités ont été
+essayées ; l'interface et les interactions ont répondu correctement.
 
 \section{Installation, exécution et tests}
 
@@ -402,8 +393,10 @@ dont l'identifiant apparaît dans \texttt{flutter devices}.
   \item Flutter stable 3.50.3 ; Dart 3.14.3.
   \item Android SDK 36.0 ; licences acceptées.
   \item Navigateur Web : Google Chrome 158.0.8127.88.
-  \item Éditeur : Visual Studio Code ; version de l'éditeur et versions
-        des extensions Flutter/Dart non relevées.
+  \item Environnement de développement : Visual Studio Code avec les
+        extensions Flutter et Dart ; Android Studio pour le déploiement
+        et l'essai sur téléphone. Les versions précises des éditeurs et
+        extensions n'ont pas été relevées.
   \item Dépendance UI : \texttt{material\_ui \^{}1.14.0} ; autres
         dépendances directes : \texttt{cupertino\_icons}.
   \item Dépendances de développement : \texttt{flutter\_test} et
@@ -415,8 +408,7 @@ dont l'identifiant apparaît dans \texttt{flutter devices}.
 Les données sont gardées uniquement en mémoire et lues depuis le JSON
 d'exemple au démarrage. Il n'y a pas de persistance locale ni de service
 distant ; les créations, modifications et suppressions sont donc perdues
-après un redémarrage. L'exécution interactive Android n'a pas été vérifiée
-sur un appareil connecté, même si la compilation debug réussit.
+après un redémarrage.
 
 Les champs d'identité de la page de titre et les dates des séances sont à
 compléter par les membres du groupe. La vidéo de démonstration et son URL
@@ -438,7 +430,8 @@ par l'interface n'a pas été consigné.
   \item Persister les tâches localement, puis étudier une synchronisation
         avec un service REST dans la suite du projet.
   \item Ajouter des tests ciblés d'accessibilité et des tests de parcours
-        sur un navigateur réel et un émulateur Android.
+        automatisés sur Android, en complément de l'essai manuel sur
+        téléphone.
   \item Compléter les parcours de démonstration vidéo et intégrer des
         captures représentatives des tests.
   \item Ajouter une confirmation de suppression ou un historique si le
@@ -451,9 +444,10 @@ Le projet met en œuvre un modèle Dart immuable, des règles métier testables,
 une interface Flutter organisée en écrans et widgets réutilisables, et une
 navigation dont la liste conserve la responsabilité de l'état. Les
 fonctionnalités des parties A à F et les bonus G1 à G4 sont implémentés.
-Les tests, l'analyse et les builds Web et Android debug sont réussis. Les
-principales suites à donner sont la persistance des données, la vérification
-sur appareil Android et la préparation des éléments de remise manquants.
+Les tests, l'analyse, les builds Web et Android debug et l'essai sur
+téléphone sont réussis. Les principales suites à donner sont la persistance
+des données, l'automatisation de davantage de parcours Android et la
+préparation des éléments de remise manquants.
 
 \section{Références}
 
